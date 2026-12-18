@@ -1,15 +1,14 @@
 <#
 .SYNOPSIS
-  Ask Antigravity CLI (agy / Gemini) for a read-only audit, non-interactively.
-  Runs on the Google subscription quota, not the paid API.
+  非交互调用 Antigravity CLI（agy / Gemini）做只读审计。
+  吃 Google 会员额度，不走付费 API。
 
 .DESCRIPTION
-  agy's login credential is bound to the interactive desktop session on
-  Windows: calling it from an SSH/service session reports "Please sign in"
-  even after a successful login. This script therefore launches agy through
-  a hidden interactive scheduled task and polls a result file.
+  agy 的登录凭据绑在 Windows 交互式桌面会话上：从 SSH/服务会话调用
+  会报 "Please sign in"，哪怕已经登录过。本脚本因此通过隐藏的交互式
+  计划任务启动 agy，并轮询结果文件。
 
-  Prerequisite: run `agy` once in a normal terminal and sign in with Google.
+  前置条件：在普通终端里跑一次 `agy` 并用 Google 账号登录。
 
 .EXAMPLE
   .\ask-agy.ps1 -PacketFile packet.md -OutFile agy-answer.txt
@@ -23,7 +22,7 @@ param(
 $ErrorActionPreference = "Stop"
 
 $agy = "$env:USERPROFILE\.gemini\bin\agy.exe"
-if (-not (Test-Path $agy)) { throw "agy.exe not found at $agy. Install Antigravity CLI and sign in first." }
+if (-not (Test-Path $agy)) { throw "在 $agy 找不到 agy.exe。请先安装 Antigravity CLI 并登录。" }
 
 $packet = (Resolve-Path $PacketFile).Path
 $out = [System.IO.Path]::GetFullPath($OutFile)
@@ -31,15 +30,15 @@ $err = "$out.err"
 $runner = Join-Path $env:TEMP "agy-audit-runner.ps1"
 Remove-Item $out, $err -ErrorAction SilentlyContinue
 
-# Runner executed inside the interactive desktop session, hidden.
+# 在交互式桌面会话里隐藏运行的执行脚本。
 @"
 `$packetText = Get-Content '$packet' -Raw
 & '$agy' --print `$packetText --mode plan --sandbox > '$out' 2> '$err'
 "@ | Out-File -Encoding utf8 $runner
 
 $taskName = "AgyAuditOnce"
-# -ExecutionPolicy Bypass is required where the policy is Restricted,
-# otherwise the script silently never runs.
+# 执行策略为 Restricted 时必须带 -ExecutionPolicy Bypass，
+# 否则脚本会静默不跑。
 $action = New-ScheduledTaskAction -Execute "powershell.exe" `
     -Argument "-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$runner`""
 $principal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive
@@ -56,6 +55,6 @@ try {
 }
 
 if (-not (Test-Path $out) -or (Get-Item $out).Length -eq 0) {
-    throw "agy produced no answer within $TimeoutSec s. Check $err and that agy is signed in."
+    throw "agy 在 $TimeoutSec 秒内没有给出答案。检查 $err，并确认 agy 已登录。"
 }
-Write-Output "Answer written to $out"
+Write-Output "答案已写入 $out"

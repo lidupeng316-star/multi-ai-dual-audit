@@ -89,6 +89,13 @@ No API keys and no per-call billing: the auditors run on subscription quota.
    and settles disagreements with a minimal experiment. You only see the
    conclusion.
 
+## Optional: resident auditor side chats
+
+If your agent supports side chats, give Codex and Gemini each a resident side
+chat: you type a question there, the main agent relays it to the CLI and posts
+the exact reply back, so you can browse what each auditor said anytime.
+See "resident auditor side chats" in SKILL.en.md.
+
 ## Pitfalls (learned the hard way)
 
 - `agy` called from SSH/service sessions reports "Please sign in" even after

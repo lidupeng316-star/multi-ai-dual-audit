@@ -1,28 +1,27 @@
-# Problem Packet — <short title>
+# 问题包 —— <简短标题>
 
-You are an independent auditor. You have not seen any other auditor's opinion.
-Answer with: (1) root-cause hypothesis, (2) recommended fix, (3) risks of that
-fix, (4) the smallest experiment that would prove or disprove your hypothesis.
-Do not propose anything that violates the red lines below.
+你是一名独立审计。你没有看过其他审计的意见。
+请回答：(1) 根因假设，(2) 推荐修法，(3) 该修法的风险，(4) 能证明或推翻你的假设的最小实验。
+不要提出违反以下红线的方案。
 
-## Goal
-<What outcome is needed, in one or two sentences.>
+## 目标
+<需要达成什么结果，一两句话。>
 
-## Red lines / hard constraints
-- <e.g. no visible windows on the user's desktop during tests>
-- <e.g. ask the user before anything that costs money>
-- <e.g. do not kill processes the user is actively using>
+## 红线 / 硬约束
+- <如：测试时不得在用户桌面弹可见窗口>
+- <如：任何花钱的动作先问用户>
+- <如：不得杀用户正在使用的进程>
 
-## Current state
-<Environment, versions, relevant code/config pointers, current behaviour.>
+## 现状
+<环境、版本、相关代码/配置位置、当前行为。>
 
-## Already tried (with exact results)
-1. <Attempt> → <exact result / error>
-2. <Attempt> → <exact result / error>
-3. <Attempt> → <exact result / error>
+## 已试过（附确切结果）
+1. <尝试> → <确切结果 / 报错>
+2. <尝试> → <确切结果 / 报错>
+3. <尝试> → <确切结果 / 报错>
 
-## Evidence
-<Log excerpts, metrics, screenshots described, measurements. Numbers over adjectives.>
+## 证据
+<日志节选、指标、截图描述、测量数据。用数字，不用形容词。>
 
-## Acceptance criteria
-<How we will know it is fixed — the test that must pass.>
+## 验收标准
+<怎么算修好了——必须通过的测试。>

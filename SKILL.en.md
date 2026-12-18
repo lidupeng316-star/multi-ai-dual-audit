@@ -83,3 +83,21 @@ Always run auditors read-only / plan mode: they advise, the executor acts.
 - Check which model tier the subscription actually gives the CLI (e.g. a
   starter quota may only expose the lightest model) and raise reasoning effort
   for real audits.
+
+## Optional: resident auditor side chats
+
+If your agent supports multiple conversations / side chats, give each auditor a
+resident side chat so the user can ask it directly and browse its exact words anytime:
+
+- Side chat "Codex (GPT) audit": the user speaking there = asking Codex;
+  "Antigravity (Gemini) audit" likewise.
+- The main agent in that chat is a **relay**, not the answerer: it forwards the
+  question (with a summary of the last few turns as context, since the CLIs are
+  stateless) to the CLI and posts the CLI's **exact words** back with attribution —
+  no rewriting, no impersonation, no added conclusions. It gives its own view only
+  when explicitly asked, clearly separated.
+- Report failures honestly (PC off, not signed in, quota exhausted, timeout);
+  never pass off the main agent's own answer as the auditor's.
+- Everyday Q&A goes through the side chats; a triggered formal dual audit still
+  follows the protocol above (problem packet, blind parallel audits, experiment
+  tie-break), and its process and conclusion can be mirrored into the side chats.

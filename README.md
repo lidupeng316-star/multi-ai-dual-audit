@@ -2,6 +2,8 @@
 
 **One executor, two blind auditors, evidence decides.**
 
+English | [简体中文](README.zh-CN.md)
+
 A single AI agent gets stuck in its own reasoning loop surprisingly often: it
 retries variations of the same wrong idea and reports progress. This skill
 fixes that by giving the executing agent two independent auditors from

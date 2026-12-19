@@ -54,19 +54,33 @@ Do not trigger for routine work — it burns subscription quota.
 Chat subscriptions do not include API credit, but the vendors' own agent CLIs
 run on the subscription. Use those:
 
-- **Codex**: `codex exec --sandbox read-only --skip-git-repo-check -C <workdir> -`
+- **Codex** (primary auditor; subscription quota, can read the whole project):
+  `codex exec --model <model your account can use> --sandbox read-only --skip-git-repo-check -C <workdir> -`
   with the packet on stdin. Verify with `codex login status`
-  ("Logged in using ChatGPT"). On Windows the binary may not be on PATH; it
-  lives under `%LOCALAPPDATA%\OpenAI\Codex\bin\<hash>\codex.exe` (hash changes
-  with updates — locate the newest at call time). If the CLI cannot reach the
-  vendor from a background/SSH session, set proxy env vars for the process:
-  `HTTP_PROXY` / `HTTPS_PROXY` / `ALL_PROXY`.
-- **Antigravity CLI (`agy`)**: `agy --print "<packet>" --mode plan --sandbox`.
+  ("Logged in using ChatGPT"). **The default model may not be available to
+  your account** (observed: it errors out immediately) — always pass `--model`
+  explicitly (e.g. `gpt-6-luna`, whatever your account actually supports).
+  On Windows the binary may not be on PATH; it lives under
+  `%LOCALAPPDATA%\OpenAI\Codex\bin\<hash>\codex.exe` (hash changes with
+  updates — **the newest hash folder may be an empty update-staging folder;
+  pick the one that actually contains `codex.exe`**). If the CLI cannot reach
+  the vendor from a background/SSH session, set proxy env vars for the
+  process: `HTTP_PROXY` / `HTTPS_PROXY` / `ALL_PROXY`.
+- **Antigravity CLI (`agy`)** (second auditor, when its quota is available):
+  `agy --print "<packet>" --mode plan --sandbox --model <available tier> --dangerously-skip-permissions`.
   Note: its login credential is bound to the interactive desktop session on
-  Windows — calling it from an SSH/service session reports "Please sign in".
-  Run it via a hidden interactive scheduled task
+  Windows — calling it from an SSH/service session reports "Please sign in",
+  and an expired login needs re-authorization in the browser. Run it via a
+  hidden interactive scheduled task
   (`LogonType Interactive`, `powershell -WindowStyle Hidden -ExecutionPolicy Bypass -File <script>`)
   and read the result from a file. See `scripts/ask-agy.ps1`.
+- **Gemini CLI (`@google/gemini-cli`, fallback for small questions)**: the
+  free personal-account login has been discontinued (it errors and tells you
+  to migrate to Antigravity); the only route is a **free API key** from
+  Google AI Studio: set `selectedType` to `gemini-api-key` in
+  `~/.gemini/settings.json`, put the key in the `GEMINI_API_KEY` env var, and
+  call with `--approval-mode yolo --skip-trust`. The free tier cannot sustain
+  a full-project audit (see Pitfalls) — small questions / excerpts only.
 
 Always run auditors read-only / plan mode: they advise, the executor acts.
 
@@ -83,6 +97,41 @@ Always run auditors read-only / plan mode: they advise, the executor acts.
 - Check which model tier the subscription actually gives the CLI (e.g. a
   starter quota may only expose the lightest model) and raise reasoning effort
   for real audits.
+- **Codex `--sandbox read-only` cannot start a shell on some Windows
+  machines** (exec runner pipe timeout; the auditor cannot read the project
+  and just replies it cannot audit). Fallback: `--sandbox danger-full-access`
+  plus a strict read-only / do-not-modify-any-file instruction in the packet,
+  and verify afterwards that the workspace is unchanged. Keep read-only as
+  the default; never auto-escalate.
+- **Non-ASCII packet encoding**: Windows PowerShell 5.1 `Get-Content` needs
+  explicit `-Encoding UTF8` for UTF-8 packets or the auditor gets mojibake;
+  non-ASCII text inside a `.bat` file garbles or exits instantly — use English
+  commands or feed the packet via `type <file>` on stdin, and run
+  `chcp 65001` first in cmd.
+- **PowerShell pipelines kill CLIs**: CLI progress on stderr is treated as a
+  `NativeCommandError` and terminates the process. Use cmd redirection with
+  stdout/stderr to separate files, plus a done-marker file to detect
+  completion.
+- **Background children started over SSH get killed by session cleanup**
+  (they die after seconds, no done marker). Launch long jobs via an
+  interactive scheduled task and poll the done file; **always poll for the
+  result after launching** — failures are silent, and unchecked jobs look
+  like they are still running.
+- **`agy` models and quota**: the default / high tiers may return 403 (not
+  entitled; unrelated to network region) — pass `--model` with a tier your
+  account can use (e.g. `gemini-4-hydrogen-high`); headless tool permissions
+  are auto-denied, so add `--dangerously-skip-permissions` together with the
+  read-only packet constraint; the Starter Quota is tiny and smoke tests plus
+  failed retries burn it fast — after a 429 the reset is measured in days, so
+  do not retry repeatedly.
+- **Gemini CLI free tier is very limited**: the default model may be over
+  quota immediately, and the light model caps input at ~250k tokens/minute,
+  which a single large source file blows through — no full-project audits,
+  small questions / excerpts only. Older models may be retired for new users;
+  the error message names the currently available model.
+- **Network**: the browser reaching the vendor's site does not mean the CLI
+  can; CLIs ignore the system proxy — set proxy env vars for the process or
+  use a TUN-mode proxy.
 
 ## Optional: resident auditor side chats
 

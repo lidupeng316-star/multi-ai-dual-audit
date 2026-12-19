@@ -72,7 +72,10 @@ have.
    a browser being able to open the vendor's website does not prove the
    CLI can connect.
 
-No API keys and no per-call billing: the auditors run on subscription quota.
+No API keys and no per-call billing for the main dual-audit route: the
+auditors run on subscription quota. (The fallback Gemini CLI channel needs
+a free AI Studio API key — see Pitfalls; it is only good for small
+questions.)
 
 ## Quick start (just downloaded this?)
 
@@ -108,6 +111,39 @@ See "resident auditor side chats" in SKILL.en.md.
   use `-ExecutionPolicy Bypass`.
 - Check the model tier your subscription actually exposes to the CLI — a
   starter quota may only include the lightest model.
+- Codex's default model may not be available to your account (observed:
+  immediate error) — pass `--model` explicitly; the newest `bin\<hash>`
+  folder may be an empty update-staging folder, pick the one containing
+  `codex.exe`.
+- Codex `--sandbox read-only` cannot start a shell on some Windows machines
+  (the auditor cannot read the project); fall back to
+  `danger-full-access` plus a strict read-only packet instruction and verify
+  nothing changed afterwards — never auto-escalate by default.
+- Non-ASCII packets: PowerShell 5.1 needs `-Encoding UTF8` when reading
+  files; non-ASCII inside `.bat` garbles or exits instantly — use English or
+  feed via `type <file>` on stdin, `chcp 65001` first in cmd.
+- PowerShell pipelines treat CLI stderr progress as a fatal error; use cmd
+  redirection to separate files plus a done marker.
+- Background children started over SSH are killed by session cleanup; launch
+  long jobs via an interactive scheduled task, poll the done file, and always
+  check the result — failures are silent.
+- `agy` default/high model tiers may 403 (not entitled); pass `--model` with
+  an available tier; headless mode needs `--dangerously-skip-permissions`
+  (with the read-only constraint); the Starter Quota is tiny and a 429 reset
+  takes days — do not retry repeatedly; expired logins need browser
+  re-authorization.
+- Gemini CLI (`@google/gemini-cli`) free personal login is discontinued; only
+  a free AI Studio API key works (`selectedType=gemini-api-key` in
+  `settings.json` + `GEMINI_API_KEY` env var, call with
+  `--approval-mode yolo --skip-trust`). The free tier cannot sustain a
+  full-project audit (light model ~250k input tokens/minute; one large file
+  blows it) — small questions / excerpts only; retired models error with the
+  name of the currently available one.
+- Positioning: Codex on subscription quota reads the whole project and is the
+  primary auditor; `agy` is the second auditor when its quota is back; the
+  Gemini free key is for small questions only.
+- Browser reaching the vendor site ≠ CLI can connect; CLIs ignore the system
+  proxy — use proxy env vars or TUN mode.
 
 ## License
 

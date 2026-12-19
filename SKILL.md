@@ -36,8 +36,9 @@ description: 当执行 AI agent 卡住时（同一问题失败 2–3 次、约 3
 
 聊天会员不含 API 额度，但厂商自家的 agent CLI 吃会员额度。用它们：
 
-- **Codex**：`codex exec --sandbox read-only --skip-git-repo-check -C <工作目录> -`，问题包从 stdin 输入。用 `codex login status` 验证（应显示 "Logged in using ChatGPT"）。Windows 上二进制可能不在 PATH，在 `%LOCALAPPDATA%\OpenAI\Codex\bin\<hash>\codex.exe`（hash 随更新变，调用前现找最新）。后台/SSH 会话连不上厂商时，给进程设代理环境变量 `HTTP_PROXY` / `HTTPS_PROXY` / `ALL_PROXY`。
-- **Antigravity CLI（`agy`）**：`agy --print "<问题包>" --mode plan --sandbox`。注意：Windows 上它的登录凭据绑交互式桌面会话——从 SSH/服务会话调用会报 "Please sign in"。要用隐藏的交互式计划任务运行（`LogonType Interactive`，`powershell -WindowStyle Hidden -ExecutionPolicy Bypass -File <脚本>`），结果写文件再读回。见 `scripts/ask-agy.ps1`。
+- **Codex**（主力审计，吃会员额度、能读全工程）：`codex exec --model <账号可用模型> --sandbox read-only --skip-git-repo-check -C <工作目录> -`，问题包从 stdin 输入。用 `codex login status` 验证（应显示 "Logged in using ChatGPT"）。**默认模型可能账号不支持**（实测默认模型直接报错），须显式 `--model` 指定账号可用模型（如 `gpt-6-luna`，以你账号实际可用为准）。Windows 上二进制可能不在 PATH，在 `%LOCALAPPDATA%\OpenAI\Codex\bin\<hash>\codex.exe`（hash 随更新变；**最新 hash 目录可能是更新暂存的空目录，须选含 `codex.exe` 的那个**）。后台/SSH 会话连不上厂商时，给进程设代理环境变量 `HTTP_PROXY` / `HTTPS_PROXY` / `ALL_PROXY`。
+- **Antigravity CLI（`agy`）**（第二审计，额度回来时用）：`agy --print "<问题包>" --mode plan --sandbox --model <可用档位> --dangerously-skip-permissions`。注意：Windows 上它的登录凭据绑交互式桌面会话——从 SSH/服务会话调用会报 "Please sign in"；登录过期需在浏览器重新授权。要用隐藏的交互式计划任务运行（`LogonType Interactive`，`powershell -WindowStyle Hidden -ExecutionPolicy Bypass -File <脚本>`），结果写文件再读回。见 `scripts/ask-agy.ps1`。
+- **Gemini CLI（`@google/gemini-cli`，备选小问题通道）**：免费个人版登录已停服（报错要求迁移 Antigravity），只能用 Google AI Studio 的**免费 API key**：`~/.gemini/settings.json` 设 `selectedType` 为 `gemini-api-key`，key 放 `GEMINI_API_KEY` 环境变量，调用加 `--approval-mode yolo --skip-trust`。免费层额度撑不起全工程审计（见下「坑」），只适合小问题/摘录问答。
 
 审计永远以只读/计划模式运行：它们出意见，执行者动手。
 
@@ -48,6 +49,13 @@ description: 当执行 AI agent 卡住时（同一问题失败 2–3 次、约 3
 - SSH 前台长命令可能被隧道超时掐断（约 60 秒）；把任务写文件后台跑，轮询结果文件。
 - Windows PowerShell 执行策略可能是 `Restricted`；计划任务脚本不带 `-ExecutionPolicy Bypass` 会静默不跑。
 - 检查会员实际给 CLI 的模型档位（如入门额度可能只有最轻量模型），真审计时把推理强度拉高。
+- **Codex `--sandbox read-only` 在部分 Windows 机器起不来 shell**（exec runner pipe 超时，审计读不到工程、只回「无法审计」）。兜底：`--sandbox danger-full-access` + 问题包里严格写明只读、禁止修改任何文件，事后核对工作区未被改动。默认仍 read-only，不自动升权限。
+- **中文问题包编码**：Windows PowerShell 5.1 `Get-Content` 读 UTF-8 中文须显式 `-Encoding UTF8`，否则乱码喂给审计员；中文直接写进 `.bat` 会乱码/秒退——用英文命令或 `type <文件>` 喂 stdin，cmd 先 `chcp 65001`。
+- **PowerShell 管道会杀 CLI**：CLI 的 stderr 进度会被 PowerShell 当 `NativeCommandError` 终止进程。用 cmd 重定向、stdout/stderr 分开落盘，另写 done 标记文件判完成。
+- **SSH 后台启动的子进程会被会话清理杀掉**（跑十几秒就没、done 标记不写）。长任务用交互式计划任务启动、轮询 done 文件；**启动后必须轮询结果，别启动完就不管**——失败是静默的，不查就以为在跑。
+- **agy 模型与额度**：默认/高档模型可能返回 403 无资格（与网络地区无关），须显式 `--model` 指定账号可用档（如 `gemini-4-hydrogen-high`）；无头模式工具权限会被自动拒绝，须 `--dangerously-skip-permissions` 配合问题包只读约束；Starter Quota 很少，冒烟+失败重试烧得很快，429 后重置周期以天计，别反复重试。
+- **Gemini CLI 免费层额度很低**：默认模型可能直接配额超限，轻量模型每分钟输入 token 上限约 25 万，读大文件即爆——全工程审计做不了，只问小问题/喂摘录。旧模型可能对新用户下线，报错信息会提示当前可用模型名，照着换。
+- **网络**：浏览器能打开厂商网站 ≠ CLI 能连上；系统代理 CLI 不认，需给进程设代理环境变量，或开 TUN 模式代理。
 
 ## 可选：审计常驻旁聊
 

@@ -49,7 +49,7 @@ ChatGPT、Gemini 的聊天会员**不含** API 额度，API 是单独按量计�
    换成其他两家独立的 agent CLI 也行，协议不绑定这两家。
 3. **网络能让这两个 CLI 连上厂商**。如果你走代理，CLI 可能需要代理环境变量或 TUN 模式代理；浏览器能打开厂商网站，不代表 CLI 能连上。
 
-不需要 API key，不按次付费：审计吃的是会员额度。
+双审计主线不需要 API key、不按次付费：审计吃的是会员额度。（备选的 Gemini CLI 通道需要一个 AI Studio 免费 API key，见下「踩过的坑」；它只适合问小问题。）
 
 ## 快速上手（刚下载这个？）
 
@@ -68,6 +68,15 @@ ChatGPT、Gemini 的聊天会员**不含** API 额度，API 是单独按量计�
 - Codex 在 Windows 上可能不在 PATH 里，后台会话里可能需要代理环境变量（`HTTP_PROXY`/`HTTPS_PROXY`/`ALL_PROXY`），否则会一直重连失败。
 - PowerShell 执行策略为 `Restricted` 时，计划任务脚本会被静默拦截；要用 `-ExecutionPolicy Bypass`。
 - 检查你的会员实际给 CLI 的模型档位——入门额度可能只有最轻量的模型。
+- Codex 默认模型可能你的账号不支持（实测直接报错），须显式 `--model` 指定账号可用模型；`bin\<hash>` 最新目录可能是更新暂存的空目录，要选含 `codex.exe` 的。
+- Codex `--sandbox read-only` 在部分 Windows 机器起不来 shell（审计读不到工程）；兜底 `danger-full-access` + 问题包严格只读、事后核对未改文件，默认不自动升权限。
+- 中文问题包：PowerShell 5.1 读文件须 `-Encoding UTF8`；中文写进 `.bat` 会乱码/秒退，用英文或 `type` 文件喂 stdin，cmd 先 `chcp 65001`。
+- PowerShell 管道会把 CLI 的 stderr 进度当错误杀进程；用 cmd 重定向分开落盘 + done 标记判完成。
+- SSH 后台启动的子进程会被会话清理杀掉；长任务用交互式计划任务启动并轮询 done 文件，启动后必须查结果——失败是静默的。
+- `agy` 默认/高档模型可能 403 无资格，须显式 `--model` 指定可用档；无头模式须 `--dangerously-skip-permissions`（配合只读约束）；Starter Quota 很少，429 后重置以天计，别反复重试；登录过期需浏览器重新授权。
+- Gemini CLI（`@google/gemini-cli`）免费个人版登录已停服，只能用 AI Studio 免费 API key（`settings.json` 的 `selectedType=gemini-api-key` + `GEMINI_API_KEY` 环境变量，调用加 `--approval-mode yolo --skip-trust`）；免费层额度撑不起全工程审计（轻量模型每分钟输入 token 上限约 25 万，读大文件即爆），只适合小问题/摘录问答；旧模型可能对新用户下线，报错会提示可用模型名。
+- 定位：Codex 吃会员额度、能读全工程，当主力；`agy` 额度回来当第二审计；Gemini 免费 key 只问小问题。
+- 浏览器能开厂商网站 ≠ CLI 能连；系统代理 CLI 不认，需代理环境变量或 TUN 模式。
 
 ## 许可证
 
